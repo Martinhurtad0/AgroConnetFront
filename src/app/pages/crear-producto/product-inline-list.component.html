@@ -1,0 +1,52 @@
+<section class="mt-4">
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center gap-3">
+      <button (click)="setFilter('all')" [ngClass]="{'bg-green-600 text-white': filter==='all'}" class="px-4 py-2 rounded-full border">Todos ({{counts.total}})</button>
+      <button (click)="setFilter('active')" [ngClass]="{'bg-green-600 text-white': filter==='active'}" class="px-4 py-2 rounded-full border">Activos ({{counts.active}})</button>
+      <button (click)="setFilter('out')" [ngClass]="{'bg-green-600 text-white': filter==='out'}" class="px-4 py-2 rounded-full border">Agotados ({{counts.out}})</button>
+    </div>
+    <div class="text-sm text-gray-600">Ver: <strong>{{ filter }}</strong></div>
+  </div>
+
+  <div *ngIf="error" class="mb-3 rounded-md bg-red-50 p-3 text-sm text-red-700">{{ error }}</div>
+
+  <div *ngIf="loading" class="text-sm text-gray-600">Cargando productos...</div>
+
+  <div *ngIf="!loading && filteredProducts.length === 0" class="text-sm text-gray-600">No hay productos en esta vista.</div>
+
+  <div *ngIf="!loading && filteredProducts.length > 0" class="overflow-hidden rounded-lg border">
+    <table class="min-w-full divide-y">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">PRODUCTO</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">PRECIO</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">STOCK</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ESTADO</th>
+          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">VISTAS</th>
+          <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">ACCIONES</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y">
+        <tr *ngFor="let p of filteredProducts">
+          <td class="px-6 py-4 flex items-center gap-3">
+            <img [src]="p.image" alt="{{p.name}}" class="w-12 h-12 object-cover rounded"/>
+            <div>
+              <div class="font-medium">{{ p.name }}</div>
+              <div class="text-xs text-gray-500">{{ p.category | titlecase }}</div>
+            </div>
+          </td>
+          <td class="px-6 py-4">€{{ p.price | number:'1.2-2' }}/{{ p.unit }}</td>
+          <td class="px-6 py-4">—</td>
+          <td class="px-6 py-4">
+            <span [ngClass]="{'bg-green-100 text-green-800': p.available, 'bg-red-100 text-red-800': !p.available}" class="px-2 py-1 rounded-full text-xs">{{ p.available ? 'Activo' : 'Agotado' }}</span>
+          </td>
+          <td class="px-6 py-4">—</td>
+          <td class="px-6 py-4 text-right">
+            <button (click)="startEdit(p)" class="text-green-600 hover:underline mr-3">Editar</button>
+            <button (click)="confirmDelete(p.id)" class="text-red-600 hover:underline">Eliminar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

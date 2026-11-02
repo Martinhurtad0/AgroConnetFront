@@ -1,0 +1,25 @@
+:host { display: block; }
+
+.mt-24 { margin-top: 6rem; }
+
+/* Keep styles minimal; tailwind CDN provides the bulk of the styling */
+
+/* small helpers for file upload area */
+.upload-drop.zone {
+	transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.upload-drop.zone:hover {
+	box-shadow: 0 6px 18px rgba(16,24,40,0.06);
+}
+.sr-only {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	padding: 0 !important;
+	margin: -1px !important;
+	overflow: hidden !important;
+	clip: rect(0, 0, 0, 0) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+}
+

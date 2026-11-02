@@ -1,0 +1,94 @@
+<section class="py-12 mt-20">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div *ngIf="errorMessage" class="mb-6">
+      <div class="rounded-md bg-red-50 p-4 border border-red-100">
+        <p class="text-sm text-red-700">{{ errorMessage }}</p>
+      </div>
+    </div>
+    <div class="flex justify-between items-center mb-8">
+      <h2 class="text-2xl font-bold text-gray-900">Productos Disponibles</h2>
+      <span class="text-gray-600">{{ filteredProducts.length }} productos encontrados</span>
+    </div>
+
+    <div class="mb-6">
+      <div class="max-w-2xl mx-auto">
+        <div class="relative">
+          <input [(ngModel)]="searchTerm" (input)="handleSearch()" type="text" id="searchInput"
+                 placeholder="Buscar productos, ubicación o productor..."
+                 class="w-full px-6 py-4 text-gray-900 rounded-lg focus:ring-2 focus:ring-green-300 focus:outline-none" />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-4 items-center mb-6">
+      <div class="flex flex-wrap gap-2">
+        <button (click)="setCategory('all')" [ngClass]="{'filter-active': currentFilter==='all'}"
+                class="filter-btn px-4 py-2 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition-colors">Todos</button>
+        <button (click)="setCategory('frutas')" [ngClass]="{'filter-active': currentFilter==='frutas'}"
+                class="filter-btn px-4 py-2 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition-colors">🍎 Frutas</button>
+        <button (click)="setCategory('verduras')" [ngClass]="{'filter-active': currentFilter==='verduras'}"
+                class="filter-btn px-4 py-2 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition-colors">🥕 Verduras</button>
+        <button (click)="setCategory('granos')" [ngClass]="{'filter-active': currentFilter==='granos'}"
+                class="filter-btn px-4 py-2 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition-colors">🌾 Granos</button>
+        <button (click)="setCategory('lacteos')" [ngClass]="{'filter-active': currentFilter==='lacteos'}"
+                class="filter-btn px-4 py-2 rounded-full border border-gray-300 text-sm font-medium hover:bg-gray-50 transition-colors">🥛 Lácteos</button>
+      </div>
+
+      <select [(ngModel)]="locationFilter" (change)="applyFilters()" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500">
+        <option value="">Todas las ubicaciones</option>
+        <option value="madrid">Madrid</option>
+        <option value="barcelona">Barcelona</option>
+        <option value="valencia">Valencia</option>
+        <option value="sevilla">Sevilla</option>
+      </select>
+
+      <select [(ngModel)]="priceFilter" (change)="applyFilters()" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500">
+        <option value="">Todos los precios</option>
+        <option value="0-5">€0 - €5</option>
+        <option value="5-15">€5 - €15</option>
+        <option value="15-30">€15 - €30</option>
+        <option value="30+">€30+</option>
+      </select>
+    </div>
+
+    <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <ng-container *ngFor="let product of filteredProducts">
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden card-hover">
+          <div class="h-48 w-full overflow-hidden bg-gray-100">
+            <img [src]="product.image" alt="{{product.name}}" class="w-full h-48 object-cover"/>
+          </div>
+          <div class="p-6">
+            <div class="flex justify-between items-start mb-2">
+              <h3 class="text-lg font-semibold text-gray-900">{{ product.name }}</h3>
+              <span class="text-xs px-2 py-1 bg-green-100 text-green-800 rounded-full">{{ product.available ? 'Disponible' : 'Agotado' }}</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-3">{{ product.description }}</p>
+            <div class="flex items-center text-sm text-gray-500 mb-3">
+              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+              {{ product.location | titlecase }}
+            </div>
+            <div class="flex justify-between items-center">
+              <div class="text-2xl font-bold text-green-600">€{{ product.price | number:'1.2-2' }} <span class="text-sm font-normal text-gray-500">/{{ product.unit }}</span></div>
+              <button (click)="openContactModal(product)" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">Contactar</button>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Contact Modal -->
+  <div *ngIf="showContactModal" class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black bg-opacity-50" (click)="closeContactModal()"></div>
+    <div class="relative flex items-center justify-center min-h-screen p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 relative">
+        <h3 class="text-xl font-bold mb-4">Contactar a {{ selectedProduct?.producer }}</h3>
+        <textarea [(ngModel)]="contactMessage" rows="5" class="w-full px-4 py-3 border border-gray-300 rounded-lg mb-4"></textarea>
+        <div class="flex justify-end gap-3">
+          <button (click)="closeContactModal()" class="px-4 py-2 border rounded-lg">Cancelar</button>
+          <button (click)="sendContact()" class="px-4 py-2 bg-green-600 text-white rounded-lg">Enviar Mensaje</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
