@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Product } from '../../models/product';
-import { ProductService } from '../../services/product.service';
+import { ProductLocalService } from '../../services/product-local.service';
 
 @Component({
   selector: 'app-product-inline-list',
@@ -20,19 +20,15 @@ export class ProductInlineListComponent implements OnInit {
   editingId?: number | string;
   editModel: Partial<Product> = {};
 
-  constructor(private productService: ProductService) {}
+  constructor(private productLocalService: ProductLocalService) {}
 
   ngOnInit(): void {
     this.load();
   }
 
   load() {
-    this.loading = true;
     this.error = '';
-    this.productService.getAll().subscribe({
-      next: data => { this.products = data; this.loading = false; },
-      error: (e: any) => { this.error = e?.message || 'Error al cargar productos.'; this.loading = false; }
-    });
+    this.products = this.productLocalService.getAll();
   }
 
   setFilter(f: 'all' | 'active' | 'out') {
@@ -66,17 +62,15 @@ export class ProductInlineListComponent implements OnInit {
   saveEdit() {
     if (!this.editingId) return;
     const updated: Product = { ...(this.editModel as Product) };
-    this.productService.update(updated).subscribe({
-      next: () => { this.editingId = undefined; this.editModel = {}; this.load(); },
-      error: (e: any) => { this.error = e?.message || 'No se pudo actualizar.'; }
-    });
+    this.productLocalService.update(updated);
+    this.editingId = undefined;
+    this.editModel = {};
+    this.load();
   }
 
   confirmDelete(id: number | string) {
     if (!confirm('¿Eliminar este producto? Esta acción no se puede deshacer.')) return;
-    this.productService.delete(id).subscribe({
-      next: () => this.load(),
-      error: (e: any) => { this.error = e?.message || 'No se pudo eliminar.'; }
-    });
+    this.productLocalService.delete(Number(id));
+    this.load();
   }
 }

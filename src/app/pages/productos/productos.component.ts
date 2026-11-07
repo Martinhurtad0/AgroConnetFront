@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Product } from '../../models/product';
 import { ProductService } from '../../services/product.service';
+import { MOCK_PRODUCTS } from '../../models/product.mock';
+import { ProductLocalService } from '../../services/product-local.service';
 
 // simple UI error state so we don't show raw error objects
 interface UiError { message: string }
@@ -30,19 +32,14 @@ export class ProductosComponent implements OnInit {
   selectedProduct?: Product;
   errorMessage = '';
 
-  constructor(private productService: ProductService) {}
+  constructor(private productLocalService: ProductLocalService) {}
 
   ngOnInit() {
-    this.productService.getAll().subscribe({
-      next: data => {
-        this.products = data;
-        this.filteredProducts = [...this.products];
-      },
-      error: (err: UiError | any) => {
-        // set a friendly UI message. Do not expose full error object/stack to users.
-        this.errorMessage = err?.message || 'No se pudo conectar al servidor. Intenta más tarde.';
-      }
-    });
+    this.products = [
+      ...MOCK_PRODUCTS,
+      ...this.productLocalService.getAll()
+    ];
+    this.filteredProducts = [...this.products];
   }
 
   handleSearch() {
