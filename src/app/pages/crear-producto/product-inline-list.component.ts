@@ -1,13 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Product } from '../../models/product';
-import { ProductLocalService } from '../../services/product-local.service';
+import { ProductService } from '../../services/product.service';
 
 @Component({
   selector: 'app-product-inline-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule],
   templateUrl: './product-inline-list.component.html',
   styleUrls: ['./product-inline-list.component.css']
 })
@@ -17,10 +16,9 @@ export class ProductInlineListComponent implements OnInit {
   error = '';
   filter: 'all' | 'active' | 'out' = 'all';
 
-  editingId?: number | string;
-  editModel: Partial<Product> = {};
+  @Output() editProduct = new EventEmitter<Product>();
 
-  constructor(private productLocalService: ProductLocalService) {}
+  constructor(private readonly productService: ProductService) {}
 
   ngOnInit(): void {
     this.load();
@@ -28,7 +26,17 @@ export class ProductInlineListComponent implements OnInit {
 
   load() {
     this.error = '';
-    this.products = this.productLocalService.getAll();
+    this.loading = true;
+    this.productService.getAll().subscribe({
+      next: products => {
+        this.products = products;
+        this.loading = false;
+      },
+      error: (error: Error) => {
+        this.error = error.message;
+        this.loading = false;
+      }
+    });
   }
 
   setFilter(f: 'all' | 'active' | 'out') {
@@ -50,27 +58,22 @@ export class ProductInlineListComponent implements OnInit {
   }
 
   startEdit(p: Product) {
-    this.editingId = p.id;
-    this.editModel = { ...p };
+    this.editProduct.emit(p);
   }
 
-  cancelEdit() {
-    this.editingId = undefined;
-    this.editModel = {};
-  }
-
-  saveEdit() {
-    if (!this.editingId) return;
-    const updated: Product = { ...(this.editModel as Product) };
-    this.productLocalService.update(updated);
-    this.editingId = undefined;
-    this.editModel = {};
-    this.load();
-  }
-
-  confirmDelete(id: number | string) {
+  confirmDelete(id: string) {
     if (!confirm('¿Eliminar este producto? Esta acción no se puede deshacer.')) return;
-    this.productLocalService.delete(Number(id));
-    this.load();
+    this.loading = true;
+    this.error = '';
+    this.productService.delete(id).subscribe({
+      next: () => {
+        this.products = this.products.filter(product => product.id !== id);
+        this.loading = false;
+      },
+      error: (error: Error) => {
+        this.error = error.message;
+        this.loading = false;
+      }
+    });
   }
 }

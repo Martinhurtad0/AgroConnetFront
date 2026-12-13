@@ -2,9 +2,10 @@ import { Component, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { map } from 'rxjs';
 import { Product } from '../../models/product';
 import { ProductInlineListComponent } from './product-inline-list.component';
-import { ProductLocalService } from '../../services/product-local.service';
+import { ProductService } from '../../services/product.service';
 
 @Component({
   selector: 'app-crear-producto',
@@ -18,6 +19,7 @@ export class CrearProductoComponent {
     name: '',
     category: 'frutas',
     price: 0,
+    cantidad: 1,
     unit: 'kg',
     location: '',
     producer: '',
@@ -31,15 +33,13 @@ export class CrearProductoComponent {
   selectedFile?: File;
   previewUrl?: string | ArrayBuffer | null;
   showCreate = false;
+  editingProductId?: string;
 
   @ViewChild(ProductInlineListComponent) listComp?: ProductInlineListComponent;
 
-  constructor(
-    private productLocalService: ProductLocalService
-  ) {}
+  constructor(private readonly productService: ProductService) {}
 
-   submit() {
-
+  submit() {
     if (!this.model.name?.trim()) {
       this.errorMessage = 'El nombre del producto es obligatorio.';
       return;
@@ -50,24 +50,26 @@ export class CrearProductoComponent {
       return;
     }
 
- 
-
     if (Number(this.model.price) <= 0) {
       this.errorMessage = 'El precio debe ser mayor a cero.';
+      return;
+    }
+
+    if (Number(this.model.cantidad) <= 0) {
+      this.errorMessage = 'La cantidad disponible debe ser mayor a cero.';
       return;
     }
 
     this.saving = true;
     this.errorMessage = '';
 
-    const image = typeof this.previewUrl === 'string'
-      ? this.previewUrl
-      : this.model.image || 'assets/image.png';
+    const image = this.selectedFile ? '' : this.model.image || 'assets/image.png';
 
     const newProduct: Omit<Product, 'id'> = {
       name: (this.model.name || '').trim(),
       category: this.model.category || 'frutas',
       price: Number(this.model.price) || 0,
+      cantidad: Number(this.model.cantidad) || 1,
       unit: this.model.unit || 'kg',
       location: (this.model.location || '').trim().toLowerCase(),
       producer: (this.model.producer || '').trim(),
@@ -76,55 +78,59 @@ export class CrearProductoComponent {
       available: !!this.model.available
     };
 
-    try {
+    const request = this.editingProductId
+      ? this.productService.update({ ...newProduct, id: this.editingProductId }, this.selectedFile)
+      : this.productService.createWithImage(newProduct, this.selectedFile).pipe(map((): void => undefined));
 
-      // Guardar directamente en localStorage
-      const createdProduct =
-        this.productLocalService.create(newProduct);
-
-      console.log('Producto creado:', createdProduct);
-
-      this.saving = false;
-
-      // Actualizar listado
-      this.listComp?.load();
-
-      // Cerrar y limpiar formulario
-      this.toggleCreate(false);
-
-    } catch (error) {
-
-      this.saving = false;
-
-      this.errorMessage =
-        'No se pudo guardar el producto. Comprueba el almacenamiento disponible.';
-    }
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+        this.listComp?.load();
+        this.toggleCreate(false);
+      },
+      error: (error: Error) => {
+        this.saving = false;
+        this.errorMessage = error.message;
+      }
+    });
   }
 
   toggleCreate(show?: boolean) {
-
     this.showCreate = typeof show === 'boolean'
       ? show
       : !this.showCreate;
 
     if (this.showCreate) {
-
-      this.model = {
-        name: '',
-        category: 'frutas',
-        price: 0,
-        unit: 'kg',
-        location: '',
-        producer: '',
-        image: '',
-        description: '',
-        available: true
-      };
-
-      this.selectedFile = undefined;
-      this.previewUrl = undefined;
-      this.errorMessage = '';
+      this.resetForm();
     }
+  }
+
+  editProduct(product: Product): void {
+    this.editingProductId = product.id;
+    this.model = { ...product };
+    this.selectedFile = undefined;
+    this.previewUrl = product.image;
+    this.errorMessage = '';
+    this.showCreate = true;
+  }
+
+  private resetForm(): void {
+    this.editingProductId = undefined;
+    this.model = {
+      name: '',
+      category: 'frutas',
+      price: 0,
+      cantidad: 1,
+      unit: 'kg',
+      location: '',
+      producer: '',
+      image: '',
+      description: '',
+      available: true
+    };
+    this.selectedFile = undefined;
+    this.previewUrl = undefined;
+    this.errorMessage = '';
   }
 
   onFileChange(ev: Event) {
@@ -133,7 +139,7 @@ export class CrearProductoComponent {
 
     if (!input.files || input.files.length === 0) {
       this.selectedFile = undefined;
-      this.previewUrl = undefined;
+      this.previewUrl = this.model.image || undefined;
       return;
     }
 
@@ -143,6 +149,7 @@ export class CrearProductoComponent {
 
     reader.onload = () => {
       this.previewUrl = reader.result;
+      this.errorMessage = '';
     };
 
     reader.onerror = () => {

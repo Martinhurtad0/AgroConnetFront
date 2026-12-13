@@ -1,132 +1,178 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, map, catchError, throwError } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { Product } from '../models/product';
 import { environment } from '../../environments/environment';
 
+interface ProductApiDto {
+  id?: number | string;
+  ID?: number | string;
+  Id?: number | string;
+  nombre?: string;
+  name?: string;
+  Name?: string;
+  categoria?: string;
+  category?: string;
+  Category?: string;
+  precio?: number | string;
+  price?: number | string;
+  Price?: number | string;
+  cantidad?: number | string;
+  Cantidad?: number | string;
+  quantity?: number | string;
+  Quantity?: number | string;
+  unidad?: string;
+  unit?: string;
+  Unit?: string;
+  ubicacion?: string;
+  location?: string;
+  Location?: string;
+  proveedor?: string;
+  producer?: string;
+  Producer?: string;
+  imagenUrl?: string;
+  ImagenUrl?: string;
+  imagen?: string;
+  image?: string;
+  Image?: string;
+  descripcion?: string;
+  description?: string;
+  Description?: string;
+  disponible?: boolean | string | number;
+  available?: boolean | string | number;
+  Available?: boolean | string | number;
+}
+
+interface ProductApiPayload {
+  nombre: string;
+  categoria: string;
+  precio: number;
+  cantidad: number;
+  unidad: string;
+  proveedor: string;
+  descripcion: string;
+  ubicacion: string;
+  disponible: boolean;
+  imagenUrl?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductService {
-  // keep a small local cache as fallback if needed
-  private fallback: Product[] = [];
+  private readonly url = `${environment.apiBaseUrl}/api/Products`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
-  /**
-   * Get products from backend and map to Product[] shape.
-   */
   getAll(): Observable<Product[]> {
-    const url = `${environment.apiBaseUrl}/api/Products`;
-    return this.http.get<any[]>(url).pipe(
-      map(items => (items || []).map(i => this.mapFromApi(i))),
-      catchError(err => {
-        // Log a minimal warning (avoid dumping full error object/stack to console in prod)
-        try { console.warn('ProductService.getAll error. status=', err?.status); } catch {}
-        // Return a user-friendly error for UI components to display
-        return throwError(() => new Error('No se pudo conectar al servidor. Por favor intenta más tarde.'));
-      })
+    return this.http.get<ProductApiDto[]>(this.url).pipe(
+      map(items => items.map(item => this.mapFromApi(item))),
+      catchError(() => throwError(() => new Error('No se pudo cargar la lista de productos. Intenta de nuevo más tarde.')))
     );
   }
 
-  /**
-   * Create product in backend. Payload is mapped to the API shape.
-   */
-  create(product: Product): Observable<Product> {
-    const url = `${environment.apiBaseUrl}/api/Products`;
-    const payload = this.mapToApi(product);
-    return this.http.post<any>(url, payload).pipe(
-      map(resp => this.mapFromApi(resp)),
-      catchError(err => {
-        try { console.warn('ProductService.create error. status=', err?.status); } catch {}
-        return throwError(() => new Error('No se pudo crear el producto. Intenta de nuevo más tarde.'));
-      })
+  create(product: Omit<Product, 'id'>): Observable<Product> {
+    return this.http.post<ProductApiDto>(this.url, this.mapToApi(product)).pipe(
+      map(item => this.mapFromApi(item)),
+      catchError(() => throwError(() => new Error('No se pudo crear el producto. Intenta de nuevo más tarde.')))
     );
   }
 
-  /**
-   * Create product and upload image file if provided.
-   * Sends multipart/form-data when file exists, otherwise JSON.
-   */
-  createWithImage(product: Product, file?: File): Observable<Product> {
-    const url = `${environment.apiBaseUrl}/api/Products`;
+  createWithImage(product: Omit<Product, 'id'>, file?: File): Observable<Product> {
     if (!file) {
       return this.create(product);
     }
 
-    const form = new FormData();
+    const formData = new FormData();
     const payload = this.mapToApi(product);
-    // append all fields
-    Object.keys(payload).forEach(k => {
-      const v = (payload as any)[k];
-      if (v !== undefined && v !== null) {
-        form.append(k, String(v));
+    const fields: Array<keyof ProductApiPayload> = [
+      'nombre',
+      'categoria',
+      'precio',
+      'cantidad',
+      'unidad',
+      'proveedor',
+      'descripcion',
+      'ubicacion',
+      'disponible',
+      'imagenUrl'
+    ];
+
+    for (const field of fields) {
+      const value = payload[field];
+      if (value !== undefined) {
+        formData.append(field, String(value));
       }
-    });
-    // append file under multiple possible keys for backend compatibility
-    form.append('imagen', file, file.name);
-    form.append('file', file, file.name);
-
-    return this.http.post<any>(url, form).pipe(
-      map(resp => this.mapFromApi(resp)),
-      catchError(err => {
-        try { console.warn('ProductService.createWithImage error. status=', err?.status); } catch {}
-        return throwError(() => new Error('No se pudo crear el producto con imagen. Intenta de nuevo más tarde.'));
-      })
-    );
-  }
-
-  update(product: Product): Observable<Product> {
-    const id = product.id;
-    const url = `${environment.apiBaseUrl}/api/Products/${id}`;
-    const payload = this.mapToApi(product);
-    return this.http.put<any>(url, payload).pipe(
-      map(resp => this.mapFromApi(resp)),
-      catchError(err => {
-        try { console.warn('ProductService.update error. status=', err?.status); } catch {}
-        return throwError(() => new Error('No se pudo actualizar el producto. Intenta de nuevo más tarde.'));
-      })
-    );
-  }
-
-  delete(id: number | string): Observable<void> {
-    const url = `${environment.apiBaseUrl}/api/Products/${id}`;
-    return this.http.delete<void>(url).pipe(
-      catchError(err => {
-        try { console.warn('ProductService.delete error. status=', err?.status); } catch {}
-        return throwError(() => new Error('No se pudo eliminar el producto. Intenta de nuevo más tarde.'));
-      })
-    );
-  }
-
-  private mapFromApi(i: any): Product {
-    return {
-      id: Number(i.id ?? i.ID ?? i.Id ?? 0),
-      name: String(i.nombre ?? i.name ?? ''),
-      category: String(i.categoria ?? i.category ?? 'otros'),
-      price: Number(i.precio ?? i.price ?? 0),
-      unit: String(i.unidad ?? i.unit ?? (i.cantidad ? 'kg' : 'unidad')),
-      location: String(i.ubicacion ?? i.location ?? '').toLowerCase(),
-      producer: String(i.proveedor ?? i.producer ?? ''),
-      // API may return image under several keys: imagenUrl, imagen or image
-      image: String(i.imagenUrl ?? i.imagen ?? i.image ?? 'assets/image.png'),
-      description: String(i.descripcion ?? i.description ?? ''),
-      available: Boolean(i.disponible ?? i.available ?? true)
-    } as Product;
-  }
-
-  private mapToApi(p: Product) {
-    // Build payload dynamically: include imagenUrl only when present
-    const out: any = {
-      nombre: p.name,
-      precio: p.price,
-      cantidad: 1,
-      unidad: p.unit,
-      proveedor: p.producer,
-      descripcion: p.description,
-      ubicacion: p.location
-    };
-    if (p.image) {
-      out.imagenUrl = p.image;
     }
-    return out;
+    formData.append('imagen', file, file.name);
+    formData.append('file', file, file.name);
+
+    return this.http.post<ProductApiDto>(this.url, formData).pipe(
+      map(item => this.mapFromApi(item)),
+      catchError(() => throwError(() => new Error('No se pudo crear el producto con imagen. Intenta de nuevo más tarde.')))
+    );
+  }
+
+  update(product: Product, file?: File): Observable<void> {
+    const formData = new FormData();
+    formData.append('Id', product.id);
+    formData.append('Nombre', product.name);
+    formData.append('Precio', String(product.price));
+    formData.append('Cantidad', String(product.cantidad));
+    formData.append('Unidad', product.unit);
+    formData.append('Proveedor', product.producer);
+    formData.append('Descripcion', product.description);
+
+    if (file) {
+      formData.append('ImagenFile', file, file.name);
+    }
+
+    return this.http.put<void>(`${this.url}/${encodeURIComponent(product.id)}`, formData).pipe(
+      catchError(() => throwError(() => new Error('No se pudo actualizar el producto. Intenta de nuevo más tarde.')))
+    );
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${encodeURIComponent(id)}`).pipe(
+      catchError(() => throwError(() => new Error('No se pudo eliminar el producto. Intenta de nuevo más tarde.')))
+    );
+  }
+
+  private mapFromApi(item: ProductApiDto): Product {
+    const available = item.disponible ?? item.available ?? item.Available ?? true;
+
+    return {
+      id: String(item.id ?? item.ID ?? item.Id ?? ''),
+      name: String(item.nombre ?? item.name ?? item.Name ?? ''),
+      category: String(item.categoria ?? item.category ?? item.Category ?? 'otros').toLowerCase(),
+      price: Number(item.precio ?? item.price ?? item.Price ?? 0),
+      cantidad: Number(item.cantidad ?? item.Cantidad ?? item.quantity ?? item.Quantity ?? 1),
+      unit: String(item.unidad ?? item.unit ?? item.Unit ?? 'unidad'),
+      location: String(item.ubicacion ?? item.location ?? item.Location ?? '').toLowerCase(),
+      producer: String(item.proveedor ?? item.producer ?? item.Producer ?? ''),
+      image: String(item.imagenUrl ?? item.ImagenUrl ?? item.imagen ?? item.image ?? item.Image ?? 'assets/image.png'),
+      description: String(item.descripcion ?? item.description ?? item.Description ?? ''),
+      available: typeof available === 'string'
+        ? available.toLowerCase() !== 'false'
+        : Boolean(available)
+    };
+  }
+
+  private mapToApi(product: Omit<Product, 'id'> | Product): ProductApiPayload {
+    const payload: ProductApiPayload = {
+      nombre: product.name,
+      categoria: product.category,
+      precio: product.price,
+      cantidad: product.cantidad,
+      unidad: product.unit,
+      proveedor: product.producer,
+      descripcion: product.description,
+      ubicacion: product.location,
+      disponible: product.available
+    };
+
+    if (product.image) {
+      payload.imagenUrl = product.image;
+    }
+
+    return payload;
   }
 }

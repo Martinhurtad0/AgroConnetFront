@@ -3,10 +3,11 @@ import { Product } from './product';
 
 export const MOCK_PRODUCTS: Product[] = [
   {
-    id: 1,
+    id: '00000000-0000-4000-8000-000000000001',
     name: 'Café Orgánico',
     category: 'Bebidas',
     price: 25,
+    cantidad: 1,
     unit: 'kg',
     location: 'Bogotá',
     producer: 'Finca El Paraíso',
@@ -15,10 +16,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: true
   },
   {
-    id: 2,
+    id: '00000000-0000-4000-8000-000000000002',
     name: 'Miel Natural',
     category: 'Alimentos',
     price: 18,
+    cantidad: 1,
     unit: 'frasco',
     location: 'Medellín',
     producer: 'Apicultores Unidos',
@@ -27,10 +29,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: true
   },
   {
-    id: 3,
+    id: '00000000-0000-4000-8000-000000000003',
     name: 'Queso Artesanal',
     category: 'Lácteos',
     price: 12,
+    cantidad: 1,
     unit: 'unidad',
     location: 'Boyacá',
     producer: 'Lácteos La Montaña',
@@ -39,10 +42,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: true
   },
   {
-    id: 4,
+    id: '00000000-0000-4000-8000-000000000004',
     name: 'Aguacate Hass',
     category: 'Frutas',
     price: 8,
+    cantidad: 1,
     unit: 'kg',
     location: 'Cali',
     producer: 'Frutales del Valle',
@@ -51,10 +55,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: true
   },
   {
-    id: 5,
+    id: '00000000-0000-4000-8000-000000000005',
     name: 'Chocolate Artesanal',
     category: 'Alimentos',
     price: 35,
+    cantidad: 1,
     unit: 'barra',
     location: 'Santander',
     producer: 'Cacao Colombiano',
@@ -63,10 +68,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: true
   },
   {
-    id: 6,
+    id: '00000000-0000-4000-8000-000000000006',
     name: 'Fresas Orgánicas',
     category: 'Frutas',
     price: 15,
+    cantidad: 1,
     unit: 'kg',
     location: 'Bogotá',
     producer: 'Cultivos Verdes',
@@ -75,10 +81,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: true
   },
   {
-    id: 7,
+    id: '00000000-0000-4000-8000-000000000007',
     name: 'Leche Entera',
     category: 'Lácteos',
     price: 5,
+    cantidad: 1,
     unit: 'litro',
     location: 'Boyacá',
     producer: 'Productos Campesinos',
@@ -87,10 +94,11 @@ export const MOCK_PRODUCTS: Product[] = [
     available: false
   },
   {
-    id: 8,
+    id: '00000000-0000-4000-8000-000000000008',
     name: 'Panela Orgánica',
     category: 'Alimentos',
     price: 4,
+    cantidad: 1,
     unit: 'unidad',
     location: 'Santander',
     producer: 'Dulce Tradición',

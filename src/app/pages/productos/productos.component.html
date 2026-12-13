@@ -5,6 +5,7 @@
         <p class="text-sm text-red-700">{{ errorMessage }}</p>
       </div>
     </div>
+    <div *ngIf="loading" class="mb-4 text-sm text-gray-600">Cargando productos...</div>
     <div class="flex justify-between items-center mb-8">
       <h2 class="text-2xl font-bold text-gray-900">Productos Disponibles</h2>
       <span class="text-gray-600">{{ filteredProducts.length }} productos encontrados</span>
@@ -51,7 +52,8 @@
       </select>
     </div>
 
-    <div id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div *ngIf="!loading && filteredProducts.length === 0" class="text-center text-gray-600 py-8">No hay productos disponibles.</div>
+    <div *ngIf="!loading && filteredProducts.length > 0" id="productsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       <ng-container *ngFor="let product of filteredProducts">
         <div class="bg-white rounded-xl shadow-lg overflow-hidden card-hover">
           <div class="h-48 w-full overflow-hidden bg-gray-100">

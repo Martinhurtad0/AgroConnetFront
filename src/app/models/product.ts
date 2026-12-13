@@ -1,8 +1,9 @@
 export interface Product {
-  id: number;
+  id: string;
   name: string;
   category: string;
   price: number;
+  cantidad: number;
   unit: string;
   location: string;
   producer: string;

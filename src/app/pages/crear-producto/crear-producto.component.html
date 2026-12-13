@@ -24,9 +24,9 @@
         </div>
 
         <!-- collapsible create form -->
-        <div *ngIf="showCreate" class="mb-6 border rounded-lg p-4 bg-gray-50">
+        <div *ngIf="showCreate" id="product-form" class="mb-6 border rounded-lg p-4 bg-gray-50">
           <div class="flex justify-between items-center mb-3">
-            <h2 class="text-lg font-semibold">Crear Nuevo Producto</h2>
+            <h2 class="text-lg font-semibold">{{ editingProductId ? 'Editar Producto' : 'Crear Nuevo Producto' }}</h2>
             <button (click)="toggleCreate(false)" class="text-sm px-2 py-1 border rounded">Cerrar</button>
           </div>
           <div class="bg-white p-4 rounded">
@@ -42,12 +42,13 @@
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Categoría</label>
-                  <select name="category" [(ngModel)]="model.category" class="mt-1 w-full px-3 py-2 border rounded-lg">
+                  <select name="category" [(ngModel)]="model.category" [disabled]="!!editingProductId" class="mt-1 w-full px-3 py-2 border rounded-lg">
                     <option value="frutas">Frutas</option>
                     <option value="verduras">Verduras</option>
                     <option value="granos">Granos</option>
                     <option value="lacteos">Lácteos</option>
                   </select>
+                  <p *ngIf="editingProductId" class="mt-1 text-xs text-gray-500">La API de edición no permite modificar la categoría.</p>
                 </div>
               </div>
 
@@ -57,9 +58,14 @@
                   <input name="price" type="number" step="0.01" [(ngModel)]="model.price" class="mt-1 w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Unidad</label>
-                  <input name="unit" [(ngModel)]="model.unit" class="mt-1 w-full px-4 py-2 border rounded-lg" />
+                  <label class="block text-sm font-medium text-gray-700">Cantidad disponible</label>
+                  <input name="cantidad" type="number" min="0.01" step="0.01" [(ngModel)]="model.cantidad" class="mt-1 w-full px-4 py-2 border rounded-lg" />
                 </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Unidad</label>
+                <input name="unit" [(ngModel)]="model.unit" class="mt-1 w-full px-4 py-2 border rounded-lg" />
               </div>
 
               <div>
@@ -73,7 +79,7 @@
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700">Imagen (subir archivo) <span class="text-xs text-gray-500">(obligatorio)</span></label>
+                <label class="block text-sm font-medium text-gray-700">Imagen (subir archivo) <span class="text-xs text-gray-500">{{ editingProductId ? '(opcional)' : '(obligatorio)' }}</span></label>
                 <div class="mt-2">
                   <label class="upload-drop zone flex items-center gap-3 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:bg-gray-50">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -95,14 +101,14 @@
 
               <div class="flex justify-end gap-3">
                 <button type="button" (click)="toggleCreate(false)" class="px-4 py-2 border rounded">Cancelar</button>
-                <button [disabled]="saving || !productForm.form.valid || !selectedFile" type="submit" class="px-4 py-2 bg-green-600 text-white rounded">{{ saving ? 'Guardando...' : 'Crear Producto' }}</button>
+                <button [disabled]="saving || !productForm.form.valid || (!editingProductId && !selectedFile)" type="submit" class="px-4 py-2 bg-green-600 text-white rounded">{{ saving ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Crear Producto' }}</button>
               </div>
             </form>
           </div>
         </div>
 
         <!-- list / dashboard -->
-        <app-product-inline-list></app-product-inline-list>
+        <app-product-inline-list (editProduct)="editProduct($event)"></app-product-inline-list>
       </div>
     </main>
   </div>

@@ -3,11 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Product } from '../../models/product';
 import { ProductService } from '../../services/product.service';
-import { MOCK_PRODUCTS } from '../../models/product.mock';
-import { ProductLocalService } from '../../services/product-local.service';
-
-// simple UI error state so we don't show raw error objects
-interface UiError { message: string }
 
 @Component({
   selector: 'app-productos',
@@ -31,25 +26,26 @@ export class ProductosComponent implements OnInit {
   contactMessage = '';
   selectedProduct?: Product;
   errorMessage = '';
+  loading = false;
 
-  constructor(private productLocalService: ProductLocalService) {}
+  constructor(private readonly productService: ProductService) {}
 
   ngOnInit() {
-    this.products = [
-      ...MOCK_PRODUCTS,
-      ...this.productLocalService.getAll()
-    ];
-    this.filteredProducts = [...this.products];
+    this.loading = true;
+    this.productService.getAll().subscribe({
+      next: products => {
+        this.products = products;
+        this.applyFilters();
+        this.loading = false;
+      },
+      error: (error: Error) => {
+        this.errorMessage = error.message;
+        this.loading = false;
+      }
+    });
   }
 
   handleSearch() {
-    const term = this.searchTerm.toLowerCase();
-    this.filteredProducts = this.products.filter(p =>
-      p.name.toLowerCase().includes(term) ||
-      p.producer.toLowerCase().includes(term) ||
-      p.description.toLowerCase().includes(term) ||
-      p.location.toLowerCase().includes(term)
-    );
     this.applyFilters();
   }
 
@@ -59,7 +55,13 @@ export class ProductosComponent implements OnInit {
   }
 
   applyFilters() {
-    let filtered = [...this.filteredProducts];
+    const term = this.searchTerm.trim().toLowerCase();
+    let filtered = this.products.filter(product =>
+      product.name.toLowerCase().includes(term) ||
+      product.producer.toLowerCase().includes(term) ||
+      product.description.toLowerCase().includes(term) ||
+      product.location.toLowerCase().includes(term)
+    );
 
     if (this.currentFilter !== 'all') {
       filtered = filtered.filter(p => p.category === this.currentFilter);
@@ -99,7 +101,6 @@ export class ProductosComponent implements OnInit {
   }
 
   sendContact() {
-    // placeholder: integrate with ProductService or ContactService later
     alert('Mensaje enviado:\n' + this.contactMessage);
     this.closeContactModal();
   }
